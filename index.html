@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>DeLorenzo Mars Mission Control</title>
+
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.110/Build/Cesium/Cesium.js"></script>
+  <link href="https://cesium.com/downloads/cesiumjs/releases/1.110/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+
+  <style>
+    body { margin:0; background:black; color:#00ffcc; font-family:monospace; }
+    #cesiumContainer { width:100%; height:80vh; }
+    #panel {
+      padding:10px;
+      background:#000;
+      border-top:2px solid #00ffcc;
+    }
+    button {
+      background:black;
+      color:#00ffcc;
+      border:1px solid #00ffcc;
+      padding:5px;
+      margin:3px;
+      cursor:pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>🚀 DeLorenzo Mars Mission Control</h2>
+
+<div id="cesiumContainer"></div>
+
+<div id="panel">
+  <p id="telemetry">Loading...</p>
+
+  <button onclick="launch()">LAUNCH</button>
+  <button onclick="boost()">BOOST</button>
+  <button onclick="left()">⬅</button>
+  <button onclick="right()">➡</button>
+</div>
+
+<audio id="countdownSound" src="https://www.soundjay.com/mechanical/countdown-10-seconds.mp3"></audio>
+
+<script>
+Cesium.Ion.defaultAccessToken = "YOUR_CESIUM_TOKEN_HERE";
+
+// Viewer
+const viewer = new Cesium.Viewer('cesiumContainer', {
+  timeline: false,
+  animation: false
+});
+
+// Mars globe
+viewer.scene.globe.baseColor = Cesium.Color.RED;
+
+// Satellite (DeLo Range 1)
+let position = new Cesium.Cartesian3.fromDegrees(0, 0, 300000);
+let velocity = {x: 0.0, y: 0.0};
+let energy = 100;
+let launched = false;
+
+// Entity
+const satellite = viewer.entities.add({
+  name: "DeLo Range 1 Mars Rover",
+  position: position,
+  point: { pixelSize: 10, color: Cesium.Color.CYAN }
+});
+
+// Orbit path
+let pathPositions = [];
+
+viewer.entities.add({
+  polyline: {
+    positions: new Cesium.CallbackProperty(() => pathPositions, false),
+    width: 2,
+    material: Cesium.Color.YELLOW
+  }
+});
+
+// Update loop
+viewer.clock.onTick.addEventListener(function () {
+
+  if (launched) {
+    position = new Cesium.Cartesian3(
+      position.x + velocity.x,
+      position.y + velocity.y,
+      position.z
+    );
+
+    energy -= 0.02;
+  }
+
+  pathPositions.push(position);
+
+  satellite.position = position;
+
+  document.getElementById("telemetry").innerHTML =
+    "🛰️ DeLo Range 1 | ENERGY: " + energy.toFixed(1) +
+    "% | SPEED: " + Math.sqrt(velocity.x**2 + velocity.y**2).toFixed(2);
+});
+
+// Controls
+function launch(){
+  launched = true;
+  velocity.y = 200.0;
+  document.getElementById("countdownSound").play();
+}
+
+function boost(){
+  if(energy > 0){
+    velocity.y += 50;
+    energy -= 2;
+  }
+}
+
+function left(){
+  velocity.x -= 20;
+}
+
+function right(){
+  velocity.x += 20;
+}
+</script>
+
+</body>
+</html>
